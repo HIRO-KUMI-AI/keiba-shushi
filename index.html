@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>競馬収支マネージャー | Turf Ledger</title>
+    
+    <!-- PWA / ホーム画面追加用メタタグ -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="競馬収支">
+    <meta name="theme-color" content="#064e3b">
+    
+    <!-- インラインSVGによるアプリアイコン設定 (Base64未使用・Data URI SVG) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23064e3b'/%3E%3Ccircle cx='50' cy='50' r='36' fill='none' stroke='%23eab308' stroke-width='4'/%3E%3Cpath d='M35 65 C35 40, 65 40, 65 65' fill='none' stroke='%23eab308' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='35' cy='65' r='4' fill='%23eab308'/%3E%3Ccircle cx='65' cy='65' r='4' fill='%23eab308'/%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23064e3b'/%3E%3Ccircle cx='50' cy='50' r='36' fill='none' stroke='%23eab308' stroke-width='4'/%3E%3Cpath d='M35 65 C35 40, 65 40, 65 65' fill='none' stroke='%23eab308' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='35' cy='65' r='4' fill='%23eab308'/%3E%3Ccircle cx='65' cy='65' r='4' fill='%23eab308'/%3E%3C/svg%3E">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans JP -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans JP', 'sans-serif'],
+                    },
+                    colors: {
+                        turf: {
+                            950: '#022c22',
+                            900: '#064e3b',
+                            800: '#065f46',
+                            700: '#047857',
+                            600: '#059669',
+                            500: '#10b981',
+                        },
+                        gold: {
+                            400: '#facc15',
+                            500: '#eab308',
+                            600: '#ca8a04',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* モバイルアプリライクなスクロールとタップ挙動の最適化 */
+        body {
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+            background-color: #022c22;
+            color: #f8fafc;
+        }
+        /* カスタムスクロールバー非表示（横スクロール領域など） */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* 数値の等幅表示で桁ズレ防止 */
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col max-w-md mx-auto bg-slate-950 shadow-2xl border-x border-turf-900/50 relative pb-20">
+
+    <!-- ヘッダーバー -->
+    <header class="bg-gradient-to-r from-turf-950 via-turf-900 to-turf-950 border-b border-turf-800/80 px-4 py-3 sticky top-0 z-30 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-xl bg-turf-800 border border-gold-500/50 flex items-center justify-center shadow-inner">
+                <!-- 馬蹄モチーフSVG -->
+                <svg class="w-5 h-5 text-gold-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                    <path d="M7 19C7 10 17 10 17 19" />
+                    <circle cx="7" cy="19" r="1" fill="currentColor"/>
+                    <circle cx="17" cy="19" r="1" fill="currentColor"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-base font-bold tracking-tight text-white leading-none">競馬収支マネージャー</h1>
+                <span class="text-[10px] text-emerald-300/80 font-medium tracking-wider">TURF LEDGER</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+            <button onclick="openModal('pwaModal')" class="p-2 rounded-xl bg-turf-800/60 hover:bg-turf-800 text-gold-400 border border-gold-500/30 transition active:scale-95" title="ホーム画面に追加">
+                <i data-lucide="smartphone" class="w-4 h-4"></i>
+            </button>
+            <button onclick="openModal('settingsModal')" class="p-2 rounded-xl bg-turf-800/60 hover:bg-turf-800 text-slate-200 border border-turf-700/50 transition active:scale-95" title="データ管理">
+                <i data-lucide="settings" class="w-4 h-4"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-1 px-3 pt-3 space-y-3">
+
+        <!-- 1. サマリーダッシュボード（月間 / 年間切替） -->
+        <section class="bg-gradient-to-br from-turf-900 to-slate-900 rounded-2xl p-4 border border-turf-700/50 shadow-lg relative overflow-hidden">
+            <!-- 装飾用背景パターン -->
+            <div class="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-gold-500/5 blur-xl pointer-events-none"></div>
+            
+            <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-1.5 bg-slate-950/60 p-1 rounded-xl border border-turf-800">
+                    <button id="summaryTabMonth" onclick="switchSummaryScope('month')" class="px-3 py-1 rounded-lg text-xs font-bold bg-turf-700 text-white shadow transition">
+                        月間サマリー
+                    </button>
+                    <button id="summaryTabYear" onclick="switchSummaryScope('year')" class="px-3 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition">
+                        年間累計
+                    </button>
+                </div>
+                <span id="summaryPeriodLabel" class="text-xs font-semibold text-gold-400 bg-gold-500/10 px-2.5 py-1 rounded-lg border border-gold-500/20">
+                    2026年11月
+                </span>
+            </div>
+
+            <!-- メイン収支（回収額）＆回収率 -->
+            <div class="grid grid-cols-12 gap-2 items-end my-2">
+                <div class="col-span-7">
+                    <div class="text-[11px] text-slate-300 flex items-center gap-1">
+                        <span>収支（払戻 − 投資）</span>
+                    </div>
+                    <div id="dashProfit" class="text-2xl sm:text-3xl font-extrabold tabular-nums tracking-tight text-white mt-0.5">
+                        ¥0
+                    </div>
+                </div>
+                <div class="col-span-5 text-right bg-slate-950/50 rounded-xl p-2 border border-turf-800/60">
+                    <div class="text-[10px] text-slate-400">回収率</div>
+                    <div id="dashRoi" class="text-xl font-extrabold tabular-nums text-gold-400">
+                        0.0%
+                    </div>
+                </div>
+            </div>
+
+            <!-- 投資額・払戻額サブカード -->
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-turf-800/60">
+                <div class="bg-slate-950/40 rounded-xl px-3 py-2 flex flex-col">
+                    <span class="text-[10px] text-slate-400">総投資額</span>
+                    <span id="dashInvest" class="text-sm font-bold tabular-nums text-slate-200 mt-0.5">¥0</span>
+                </div>
+                <div class="bg-slate-950/40 rounded-xl px-3 py-2 flex flex-col">
+                    <span class="text-[10px] text-slate-400">総払戻額</span>
+                    <span id="dashReturn" class="text-sm font-bold tabular-nums text-emerald-300 mt-0.5">¥0</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 月ナビゲーション & ビュー切替 -->
+        <section class="flex items-center justify-between bg-slate-900/90 p-1.5 rounded-2xl border border-slate-800">
+            <div class="flex items-center gap-1">
+                <button onclick="changeMonth(-1)" class="p-2 rounded-xl hover:bg-slate-800 text-slate-300 active:scale-95 transition" aria-label="前月">
+                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                </button>
+                <button onclick="goToToday()" class="px-2.5 py-1.5 rounded-xl hover:bg-slate-800 text-sm font-bold text-white tabular-nums transition" id="currentMonthDisplay">
+                    2026年 11月
+                </button>
+                <button onclick="changeMonth(1)" class="p-2 rounded-xl hover:bg-slate-800 text-slate-300 active:scale-95 transition" aria-label="翌月">
+                    <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- カレンダー / 一覧・分析 切替ボタン -->
+            <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
+                <button id="viewBtnCalendar" onclick="switchMainView('calendar')" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-turf-700 text-white transition">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                    <span>カレンダー</span>
+                </button>
+                <button id="viewBtnList" onclick="switchMainView('list')" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition">
+                    <i data-lucide="bar-chart-2" class="w-3.5 h-3.5"></i>
+                    <span>履歴・分析</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. カレンダービュー -->
+        <section id="calendarViewSection" class="bg-slate-900 rounded-2xl p-2.5 border border-slate-800 shadow-md">
+            <!-- 曜日ヘッダー -->
+            <div class="grid grid-cols-7 gap-1 text-center mb-1.5">
+                <div class="text-[11px] font-bold text-rose-400 py-1">日</div>
+                <div class="text-[11px] font-semibold text-slate-400 py-1">月</div>
+                <div class="text-[11px] font-semibold text-slate-400 py-1">火</div>
+                <div class="text-[11px] font-semibold text-slate-400 py-1">水</div>
+                <div class="text-[11px] font-semibold text-slate-400 py-1">木</div>
+                <div class="text-[11px] font-semibold text-slate-400 py-1">金</div>
+                <div class="text-[11px] font-bold text-sky-400 py-1">土</div>
+            </div>
+            
+            <!-- カレンダー日付グリッド -->
+            <div id="calendarGrid" class="grid grid-cols-7 gap-1">
+                <!-- JSで動的生成 -->
+            </div>
+
+            <!-- 凡例＆操作ヒント -->
+            <div class="mt-3 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400 px-1">
+                <span>日付タップで収支入力・編集</span>
+                <div class="flex items-center gap-2">
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>プラス</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>マイナス</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. 一覧・分析ビュー（初期非表示） -->
+        <section id="listViewSection" class="hidden space-y-3">
+            <!-- 日別収支推移グラフ -->
+            <div class="bg-slate-900 rounded-2xl p-3.5 border border-slate-800">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                        <i data-lucide="trending-up" class="w-4 h-4 text-gold-400"></i>
+                        <span>今月の日別収支推移</span>
+                    </h2>
+                    <span class="text-[10px] text-slate-400">単位: 円</span>
+                </div>
+                <div class="relative w-full h-40 bg-slate-950/70 rounded-xl p-2 border border-slate-800/80">
+                    <canvas id="profitChartCanvas" class="w-full h-full block"></canvas>
+                </div>
+            </div>
+
+            <!-- 競馬場別成績ミニ集計 -->
+            <div class="bg-slate-900 rounded-2xl p-3.5 border border-slate-800">
+                <h2 class="text-xs font-bold text-slate-200 mb-2 flex items-center gap-1.5">
+                    <i data-lucide="map-pin" class="w-4 h-4 text-emerald-400"></i>
+                    <span>競馬場別 パフォーマンス（当月）</span>
+                </h2>
+                <div id="venueStatsList" class="space-y-1.5">
+                    <!-- JS生成 -->
+                </div>
+            </div>
+
+            <!-- 当月のレース履歴一覧 -->
+            <div class="bg-slate-900 rounded-2xl p-3.5 border border-slate-800">
+                <h2 class="text-xs font-bold text-slate-200 mb-2.5 flex items-center gap-1.5">
+                    <i data-lucide="list" class="w-4 h-4 text-gold-400"></i>
+                    <span>当月の収支履歴</span>
+                </h2>
+                <div id="monthlyHistoryList" class="space-y-2">
+                    <!-- JS生成 -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- フローティング新規登録ボタン（今日の日付をすぐ開く） -->
+    <div class="fixed bottom-4 right-4 sm:right-auto sm:ml-[375px] z-20">
+        <button onclick="openTodayEntry()" class="flex items-center gap-2 bg-gradient-to-r from-gold-500 to-amber-500 hover:from-gold-400 hover:to-amber-400 text-slate-950 font-extrabold px-4 py-3 rounded-full shadow-lg shadow-gold-500/20 active:scale-95 transition">
+            <i data-lucide="plus" class="w-5 h-5 stroke-[2.5]"></i>
+            <span class="text-xs">今日の収支</span>
+        </button>
+    </div>
+
+    <!-- ==========================================
+         モーダル1: 日別収支入力・詳細モーダル
+    ========================================== -->
+    <div id="dayDetailModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-turf-700/60 shadow-2xl max-h-[92vh] flex flex-col overflow-hidden animate-slide-up">
+            
+            <!-- モーダルヘッダー -->
+            <div class="bg-turf-950 px-5 py-4 border-b border-turf-800 flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] text-gold-400 font-bold tracking-wider uppercase">DAILY RECORD</span>
+                    <h3 id="modalDateTitle" class="text-lg font-extrabold text-white">2026年11月26日 (木)</h3>
+                </div>
+                <button onclick="closeModal('dayDetailModal')" class="p-2 rounded-full bg-slate-800/80 text-slate-300 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- その日のリアルタイム合計サマリー -->
+            <div class="bg-gradient-to-r from-turf-900/90 to-slate-900 px-5 py-3 border-b border-slate-800 grid grid-cols-4 gap-2 text-center">
+                <div>
+                    <div class="text-[10px] text-slate-400">投資額</div>
+                    <div id="dayModalInvest" class="text-xs font-bold tabular-nums text-white mt-0.5">¥0</div>
+                </div>
+                <div>
+                    <div class="text-[10px] text-slate-400">払戻額</div>
+                    <div id="dayModalReturn" class="text-xs font-bold tabular-nums text-emerald-300 mt-0.5">¥0</div>
+                </div>
+                <div>
+                    <div class="text-[10px] text-slate-400">回収額(収支)</div>
+                    <div id="dayModalProfit" class="text-xs font-extrabold tabular-nums text-white mt-0.5">¥0</div>
+                </div>
+                <div>
+                    <div class="text-[10px] text-slate-400">回収率</div>
+                    <div id="dayModalRoi" class="text-xs font-extrabold tabular-nums text-gold-400 mt-0.5">0%</div>
+                </div>
+            </div>
+
+            <!-- スクロール領域：入力フォーム & 登録済みリスト -->
+            <div class="p-4 overflow-y-auto space-y-4 flex-1">
+                
+                <!-- レース追加・編集フォーム -->
+                <form id="raceEntryForm" onsubmit="handleSaveEntry(event)" class="bg-slate-950/80 p-3.5 rounded-2xl border border-turf-800/70 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span id="formModeLabel" class="text-xs font-bold text-gold-400 flex items-center gap-1">
+                            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> 新規レース登録
+                        </span>
+                        <button type="button" id="cancelEditBtn" onclick="resetEntryForm()" class="hidden text-[11px] text-slate-400 underline">
+                            編集をキャンセル
+                        </button>
+                    </div>
+                    <input type="hidden" id="editingEntryId" value="">
+
+                    <!-- 競馬場プリセット横スクロール -->
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">競馬場プリセット（タップで入力）</label>
+                        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                            <button type="button" onclick="selectVenuePreset('東京')" class="venue-chip shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-turf-800 text-[11px] text-slate-200 border border-slate-700">東京</button>
+                            <button type="button" onclick="selectVenuePreset('中山')" class="venue-chip shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-turf-800 text-[11px] text-slate-200 border border-slate-700">中山</button>
+                            <button type="button" onclick="selectVenuePreset('京都')" class="venue-chip shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-turf-800 text-[11px] text-slate-200 border border-slate-700">京都</button>
+                            <button type="button" onclick="selectVenuePreset('阪神')" class="venue-chip shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-turf-800 text-[11px] text-slate-200 border border-slate-700">阪神</button>
+                            <button type="button" onclick="selectVenuePreset('中京')" class="venue-chip shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-turf-800 text-[11px] text-slate-200 border border-slate-700">中京</button>
+                            <button type="button" onclick="selectVenuePreset('小倉')" class="venue-chip shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-turf-800 text-[11px] text-slate-200 border border-slate-700">小倉</button>
+                            <button type="button" onclick="selectVenuePreset('新潟')" class="venue-chip shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-turf-800 text-[11px] text-slate-200 border border-slate-700">新潟</button>
+                            <button type="button" onclick="selectVenuePreset('福島')" class="venue-chip shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-turf-800 text-[11px] text-slate-200 border border-slate-700">福島</button>
+                            <button type="button" onclick="selectVenuePreset('札幌')" class="venue-chip shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-turf-800 text-[11px] text-slate-200 border border-slate-700">札幌</button>
+                            <button type="button" onclick="selectVenuePreset('函館')" class="venue-chip shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-turf-800 text-[11px] text-slate-200 border border-slate-700">函館</button>
+                            <button type="button" onclick="selectVenuePreset('大井')" class="venue-chip shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-turf-800 text-[11px] text-slate-200 border border-slate-700">大井</button>
+                            <button type="button" onclick="selectVenuePreset('川崎')" class="venue-chip shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-turf-800 text-[11px] text-slate-200 border border-slate-700">川崎</button>
+                            <button type="button" onclick="selectVenuePreset('船橋')" class="venue-chip shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-turf-800 text-[11px] text-slate-200 border border-slate-700">船橋</button>
+                            <button type="button" onclick="selectVenuePreset('浦和')" class="venue-chip shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-turf-800 text-[11px] text-slate-200 border border-slate-700">浦和</button>
+                            <button type="button" onclick="selectVenuePreset('帯広')" class="venue-chip shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-turf-800 text-[11px] text-slate-200 border border-slate-700">帯広</button>
+                            <button type="button" onclick="selectVenuePreset('園田')" class="venue-chip shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-turf-800 text-[11px] text-slate-200 border border-slate-700">園田</button>
+                        </div>
+                    </div>
+
+                    <!-- レース名 / 競馬場 -->
+                    <div>
+                        <label for="inputRaceName" class="block text-[11px] text-slate-300 mb-1">レース名 / 競馬場（任意）</label>
+                        <input type="text" id="inputRaceName" placeholder="例: 東京11R ジャパンC" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-gold-500">
+                    </div>
+
+                    <!-- 投資額 & 払戻額 -->
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label for="inputInvest" class="block text-[11px] text-slate-300 mb-1">投資額 (円) <span class="text-rose-400">*</span></label>
+                            <input type="number" id="inputInvest" inputmode="numeric" min="0" step="100" required placeholder="1000" oninput="updateLiveFormPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold tabular-nums text-white placeholder-slate-500 focus:outline-none focus:border-gold-500">
+                            <!-- クイック金額ボタン -->
+                            <div class="flex gap-1 mt-1">
+                                <button type="button" onclick="addAmount('inputInvest', 1000)" class="flex-1 bg-slate-800 text-[10px] py-1 rounded text-slate-300 hover:bg-slate-700">+1千</button>
+                                <button type="button" onclick="addAmount('inputInvest', 5000)" class="flex-1 bg-slate-800 text-[10px] py-1 rounded text-slate-300 hover:bg-slate-700">+5千</button>
+                                <button type="button" onclick="addAmount('inputInvest', 10000)" class="flex-1 bg-slate-800 text-[10px] py-1 rounded text-slate-300 hover:bg-slate-700">+1万</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="inputReturn" class="block text-[11px] text-slate-300 mb-1">払戻額 (円) <span class="text-rose-400">*</span></label>
+                            <input type="number" id="inputReturn" inputmode="numeric" min="0" step="10" required placeholder="0" oninput="updateLiveFormPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold tabular-nums text-emerald-300 placeholder-slate-500 focus:outline-none focus:border-gold-500">
+                            <div class="flex gap-1 mt-1">
+                                <button type="button" onclick="setZeroReturn()" class="flex-1 bg-slate-800 text-[10px] py-1 rounded text-slate-400 hover:bg-slate-700">ハズレ(0)</button>
+                                <button type="button" onclick="addAmount('inputReturn', 1000)" class="flex-1 bg-slate-800 text-[10px] py-1 rounded text-slate-300 hover:bg-slate-700">+1千</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 入力中の単体収支プレビュー -->
+                    <div id="liveEntryPreview" class="flex items-center justify-between bg-slate-900/90 px-3 py-1.5 rounded-xl border border-slate-800 text-xs">
+                        <span class="text-slate-400">このレースの収支:</span>
+                        <span id="livePreviewText" class="font-bold tabular-nums text-slate-300">¥0 (回収率 0%)</span>
+                    </div>
+
+                    <!-- メモ -->
+                    <div>
+                        <label for="inputMemo" class="block text-[11px] text-slate-300 mb-1">メモ（買い目・反省など）</label>
+                        <input type="text" id="inputMemo" placeholder="例: 馬連BOX 1-3-5" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-gold-500">
+                    </div>
+
+                    <button type="submit" id="submitEntryBtn" class="w-full bg-gradient-to-r from-turf-600 to-emerald-600 hover:from-turf-500 hover:to-emerald-500 text-white font-bold py-2.5 rounded-xl shadow-md transition active:scale-[0.99] text-sm">
+                        この内容で登録する
+                    </button>
+                </form>
+
+                <!-- 登録済みレース一覧 -->
+                <div>
+                    <h4 class="text-xs font-bold text-slate-300 mb-2 flex items-center justify-between">
+                        <span>登録済みのレース記録</span>
+                        <span id="dayEntryCount" class="text-[11px] text-slate-400">0件</span>
+                    </h4>
+                    <div id="dayEntriesList" class="space-y-2">
+                        <!-- JSで動的生成 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         モーダル2: ホーム画面への追加ガイド（PWA案内）
+    ========================================== -->
+    <div id="pwaModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 w-full max-w-sm rounded-3xl border border-turf-700/60 p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div class="p-2 rounded-xl bg-gold-500/10 text-gold-400">
+                        <i data-lucide="smartphone" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-white">ホーム画面に追加して使う</h3>
+                </div>
+                <button onclick="closeModal('pwaModal')" class="p-1.5 rounded-full bg-slate-800 text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            
+            <p class="text-xs text-slate-300 leading-relaxed">
+                スマホのホーム画面に追加すると、ブラウザの枠が消え、ネイティブアプリのように全画面で素早く起動・入力できるようになります。
+            </p>
+
+            <div class="space-y-3 text-xs">
+                <div class="bg-slate-950 p-3 rounded-2xl border border-slate-800 space-y-1.5">
+                    <div class="font-bold text-emerald-400 flex items-center gap-1.5">
+                        <span>🍎 iPhone (Safari) の場合</span>
+                    </div>
+                    <ol class="list-decimal list-inside text-slate-300 space-y-1">
+                        <li>画面下部の <span class="font-bold text-white">共有ボタン（□に↑）</span> をタップ</li>
+                        <li>メニューを下にスクロールし <span class="font-bold text-white">「ホーム画面に追加」</span> を選択</li>
+                        <li>右上の <span class="font-bold text-gold-400">「追加」</span> をタップ</li>
+                    </ol>
+                </div>
+
+                <div class="bg-slate-950 p-3 rounded-2xl border border-slate-800 space-y-1.5">
+                    <div class="font-bold text-sky-400 flex items-center gap-1.5">
+                        <span>🤖 Android (Chrome) の場合</span>
+                    </div>
+                    <ol class="list-decimal list-inside text-slate-300 space-y-1">
+                        <li>右上の <span class="font-bold text-white">メニュー（︙）</span> をタップ</li>
+                        <li><span class="font-bold text-white">「アプリをインストール」</span> または <span class="font-bold text-white">「ホーム画面に追加」</span> をタップ</li>
+                    </ol>
+                </div>
+            </div>
+
+            <button onclick="closeModal('pwaModal')" class="w-full py-2.5 rounded-xl bg-turf-700 hover:bg-turf-600 text-white font-bold text-xs transition">
+                閉じる
+            </button>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         モーダル3: データ管理（バックアップ/復元/サンプル）
+    ========================================== -->
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 w-full max-w-sm rounded-3xl border border-turf-700/60 p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <i data-lucide="database" class="w-4 h-4 text-gold-400"></i>
+                    <span>データ管理・バックアップ</span>
+                </h3>
+                <button onclick="closeModal('settingsModal')" class="p-1.5 rounded-full bg-slate-800 text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <p class="text-[11px] text-slate-400 leading-relaxed">
+                収支データはお使いの端末（ブラウザ内）に自動保存されます。機種変更時や万が一に備えてJSONファイルでバックアップできます。
+            </p>
+
+            <div class="space-y-2.5">
+                <!-- エクスポート -->
+                <button onclick="exportJsonBackup()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-turf-800 hover:bg-turf-700 border border-turf-600 text-white text-xs font-bold transition">
+                    <i data-lucide="download" class="w-4 h-4 text-gold-400"></i>
+                    <span>JSONファイルでバックアップ保存</span>
+                </button>
+
+                <!-- インポート -->
+                <label class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold cursor-pointer transition">
+                    <i data-lucide="upload" class="w-4 h-4 text-emerald-400"></i>
+                    <span>JSONファイルからデータを復元</span>
+                    <input type="file" id="importFileInput" accept=".json" onchange="importJsonBackup(event)" class="hidden">
+                </label>
+
+                <hr class="border-slate-800 my-2">
+
+                <!-- サンプルデータ投入 -->
+                <button onclick="loadSampleData()" class="w-full flex items-center justify-center gap-2 py-2 px-4 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 text-xs transition">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-gold-400"></i>
+                    <span>動作確認用サンプルデータを追加</span>
+                </button>
+
+                <!-- 全データ削除（カスタム確認UI付き） -->
+                <div id="deleteConfirmBox" class="pt-1">
+                    <button type="button" onclick="toggleDeleteConfirm(true)" class="w-full py-2 px-4 rounded-xl bg-rose-950/50 hover:bg-rose-900/60 border border-rose-900/60 text-rose-400 text-xs font-semibold transition">
+                        すべての収支データを初期化
+                    </button>
+                </div>
+                <div id="deleteExecuteBox" class="hidden bg-rose-950/80 p-3 rounded-xl border border-rose-700 space-y-2">
+                    <p class="text-[11px] text-rose-200 font-bold text-center">本当に全データを削除しますか？</p>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="toggleDeleteConfirm(false)" class="flex-1 py-1.5 rounded-lg bg-slate-800 text-xs text-slate-300">キャンセル</button>
+                        <button type="button" onclick="clearAllData()" class="flex-1 py-1.5 rounded-lg bg-rose-600 text-xs text-white font-bold">削除実行</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- トースト通知（alert()代替） -->
+    <div id="toastNotification" class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-opacity duration-300">
+        <div class="bg-slate-900/95 text-white border border-gold-500/50 px-4 py-2 rounded-full shadow-xl flex items-center gap-2 text-xs font-bold">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toastMessage">保存しました</span>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 競馬収支管理アプリ (Turf Ledger) メインロジック
+         * データ構造: localStorage['turf_ledger_records_v1'] = [
+         *   { id: string, date: 'YYYY-MM-DD', raceName: string, invest: number, returnAmount: number, memo: string }
+         * ]
+         */
+        const STORAGE_KEY = 'turf_ledger_records_v1';
+
+        // アプリ状態管理
+        let state = {
+            records: [],
+            currentYear: new Date().getFullYear(),
+            currentMonth: new Date().getMonth() + 1, // 1-12
+            summaryScope: 'month', // 'month' | 'year'
+            mainView: 'calendar',  // 'calendar' | 'list'
+            selectedDate: null     // 'YYYY-MM-DD'
+        };
+
+        // 初期化処理
+        document.addEventListener('DOMContentLoaded', () => {
+            loadRecordsFromStorage();
+            lucide.createIcons();
+            renderAll();
+            
+            // ウィンドウリサイズ時にグラフを再描画
+            window.addEventListener('resize', () => {
+                if (state.mainView === 'list') {
+                    drawProfitChart();
+                }
+            });
+        });
+
+        // localStorageからデータ読み込み
+        function loadRecordsFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        state.records = parsed;
+                    }
+                }
+            } catch (e) {
+                console.error('データ読み込みエラー:', e);
+                state.records = [];
+            }
+        }
+
+        // localStorageへデータ保存
+        function saveRecordsToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state.records));
+            } catch (e) {
+                console.error('データ保存エラー:', e);
+                showToast('保存容量の上限に達しました');
+            }
+        }
+
+        // 全体再描画
+        function renderAll() {
+            updateMonthHeader();
+            renderSummaryDashboard();
+            renderCalendarGrid();
+            if (state.mainView === 'list') {
+                renderListView();
+            }
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 1. サマリーダッシュボード関連
+        // ==========================================
+        function switchSummaryScope(scope) {
+            state.summaryScope = scope;
+            const btnMonth = document.getElementById('summaryTabMonth');
+            const btnYear = document.getElementById('summaryTabYear');
+
+            if (scope === 'month') {
+                btnMonth.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-turf-700 text-white shadow transition';
+                btnYear.className = 'px-3 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition';
+            } else {
+                btnYear.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-turf-700 text-white shadow transition';
+                btnMonth.className = 'px-3 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition';
+            }
+            renderSummaryDashboard();
+        }
+
+        function renderSummaryDashboard() {
+            const yearPrefix = `${state.currentYear}-`;
+            const monthPrefix = `${state.currentYear}-${String(state.currentMonth).padStart(2, '0')}-`;
+
+            const targetRecords = state.records.filter(r => {
+                return state.summaryScope === 'month'
+                    ? r.date.startsWith(monthPrefix)
+                    : r.date.startsWith(yearPrefix);
+            });
+
+            const totalInvest = targetRecords.reduce((sum, r) => sum + Number(r.invest || 0), 0);
+            const totalReturn = targetRecords.reduce((sum, r) => sum + Number(r.returnAmount || 0), 0);
+            const profit = totalReturn - totalInvest;
+            const roi = totalInvest > 0 ? ((totalReturn / totalInvest) * 100) : 0;
+
+            // ラベル更新
+            document.getElementById('summaryPeriodLabel').textContent =
+                state.summaryScope === 'month'
+                    ? `${state.currentYear}年${state.currentMonth}月`
+                    : `${state.currentYear}年 年間累計`;
+
+            // 収支表示（プラスは緑、マイナスは赤）
+            const profitEl = document.getElementById('dashProfit');
+            profitEl.textContent = formatSignedCurrency(profit);
+            if (profit > 0) {
+                profitEl.className = 'text-2xl sm:text-3xl font-extrabold tabular-nums tracking-tight text-emerald-400 mt-0.5';
+            } else if (profit < 0) {
+                profitEl.className = 'text-2xl sm:text-3xl font-extrabold tabular-nums tracking-tight text-rose-400 mt-0.5';
+            } else {
+                profitEl.className = 'text-2xl sm:text-3xl font-extrabold tabular-nums tracking-tight text-white mt-0.5';
+            }
+
+            // 回収率表示
+            const roiEl = document.getElementById('dashRoi');
+            roiEl.textContent = `${roi.toFixed(1)}%`;
+            roiEl.className = roi >= 100
+                ? 'text-xl font-extrabold tabular-nums text-gold-400'
+                : 'text-xl font-extrabold tabular-nums text-slate-200';
+
+            document.getElementById('dashInvest').textContent = `¥${totalInvest.toLocaleString()}`;
+            document.getElementById('dashReturn').textContent = `¥${totalReturn.toLocaleString()}`;
+        }
+
+        // ==========================================
+        // 2. カレンダービュー関連
+        // ==========================================
+        function changeMonth(delta) {
+            let m = state.currentMonth + delta;
+            let y = state.currentYear;
+            if (m < 1) {
+                m = 12;
+                y--;
+            } else if (m > 12) {
+                m = 1;
+                y++;
+            }
+            state.currentYear = y;
+            state.currentMonth = m;
+            renderAll();
+        }
+
+        function goToToday() {
+            const now = new Date();
+            state.currentYear = now.getFullYear();
+            state.currentMonth = now.getMonth() + 1;
+            renderAll();
+        }
+
+        function updateMonthHeader() {
+            document.getElementById('currentMonthDisplay').textContent =
+                `${state.currentYear}年 ${state.currentMonth}月`;
+        }
+
+        // 簡易日本の祝日判定（主要な固定祝日・ハッピーマンデー等）
+        function isJapaneseHoliday(year, month, day) {
+            const m = month;
+            const d = day;
+            // 固定祝日
+            if ((m === 1 && d === 1) || (m === 2 && d === 11) || (m === 2 && d === 23) ||
+                (m === 4 && d === 29) || (m === 5 && d === 3) || (m === 5 && d === 4) ||
+                (m === 5 && d === 5) || (m === 8 && d === 11) || (m === 11 && d === 3) ||
+                (m === 11 && d === 23)) {
+                return true;
+            }
+            // 第2月曜 (1月成人の日, 10月スポーツの日)
+            const dateObj = new Date(year, month - 1, day);
+            const dow = dateObj.getDay();
+            const nthWeek = Math.floor((day - 1) / 7) + 1;
+            if (dow === 1 && nthWeek === 2 && (m === 1 || m === 10)) return true;
+            // 第3月曜 (7月海の日, 9月敬老の日)
+            if (dow === 1 && nthWeek === 3 && (m === 7 || m === 9)) return true;
+            return false;
+        }
+
+        function renderCalendarGrid() {
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '';
+
+            const year = state.currentYear;
+            const month = state.currentMonth;
+            const firstDayOfWeek = new Date(year, month - 1, 1).getDay(); // 0(日) - 6(土)
+            const daysInMonth = new Date(year, month, 0).getDate();
+
+            const today = new Date();
+            const todayStr = formatDateStr(today.getFullYear(), today.getMonth() + 1, today.getDate());
+
+            // 月初前の空白セル
+            for (let i = 0; i < firstDayOfWeek; i++) {
+                const emptyCell = document.createElement('div');
+                emptyCell.className = 'min-h-[68px] rounded-xl bg-slate-950/30';
+                grid.appendChild(emptyCell);
+            }
+
+            // 日付セル生成
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = formatDateStr(year, month, day);
+                const dayOfWeek = new Date(year, month - 1, day).getDay();
+                const isHoliday = isJapaneseHoliday(year, month, day);
+                const isToday = dateStr === todayStr;
+
+                // その日のレコード集計
+                const dayRecords = state.records.filter(r => r.date === dateStr);
+                const hasData = dayRecords.length > 0;
+                const invest = dayRecords.reduce((s, r) => s + Number(r.invest || 0), 0);
+                const ret = dayRecords.reduce((s, r) => s + Number(r.returnAmount || 0), 0);
+                const profit = ret - invest;
+
+                const cell = document.createElement('button');
+                cell.type = 'button';
+                cell.onclick = () => openDayModal(dateStr);
+
+                // セルの背景・枠線スタイル
+                let cellStyle = 'min-h-[70px] p-1 rounded-xl border flex flex-col justify-between text-left transition active:scale-95 relative overflow-hidden ';
+                if (hasData) {
+                    if (profit > 0) {
+                        cellStyle += 'bg-emerald-950/70 border-emerald-500/50 hover:border-emerald-400';
+                    } else if (profit < 0) {
+                        cellStyle += 'bg-rose-950/60 border-rose-500/40 hover:border-rose-400';
+                    } else {
+                        cellStyle += 'bg-slate-800/80 border-slate-600/60';
+                    }
+                } else {
+                    cellStyle += 'bg-slate-950/60 border-slate-800/70 hover:bg-slate-800/50';
+                }
+
+                if (isToday) {
+                    cellStyle += ' ring-1 ring-gold-400';
+                }
+                cell.className = cellStyle;
+
+                // 日付数字の色（日曜・祝日は赤、土曜は青）
+                let numColor = 'text-slate-300';
+                if (dayOfWeek === 0 || isHoliday) numColor = 'text-rose-400';
+                else if (dayOfWeek === 6) numColor = 'text-sky-400';
+
+                // セル内部HTML
+                let innerHtml = `
+                    <div class="w-full flex items-center justify-between">
+                        <span class="text-[11px] font-bold leading-none ${numColor} ${isToday ? 'bg-gold-500 text-slate-950 px-1 py-0.5 rounded' : ''}">${day}</span>
+                        ${hasData ? `<span class="text-[8px] text-slate-400">${dayRecords.length}R</span>` : ''}
+                    </div>
+                `;
+
+                if (hasData) {
+                    const profitColor = profit > 0 ? 'text-emerald-300' : (profit < 0 ? 'text-rose-300' : 'text-slate-200');
+                    innerHtml += `
+                        <div class="w-full mt-1 space-y-0.5 leading-tight">
+                            <div class="text-[8px] text-slate-400 truncate tabular-nums">投:${formatCompactYen(invest)}</div>
+                            <div class="text-[8px] text-slate-300 truncate tabular-nums">戻:${formatCompactYen(ret)}</div>
+                            <div class="text-[9.5px] font-extrabold truncate tabular-nums ${profitColor}">
+                                ${formatCompactSignedYen(profit)}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    innerHtml += `<div class="h-6"></div>`;
+                }
+
+                cell.innerHTML = innerHtml;
+                grid.appendChild(cell);
+            }
+        }
+
+        // ==========================================
+        // 3. 日別収支入力・編集モーダル関連
+        // ==========================================
+        function openTodayEntry() {
+            const now = new Date();
+            const todayStr = formatDateStr(now.getFullYear(), now.getMonth() + 1, now.getDate());
+            openDayModal(todayStr);
+        }
+
+        function openDayModal(dateStr) {
+            state.selectedDate = dateStr;
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const dowNames = ['日', '月', '火', '水', '木', '金', '土'];
+            const dow = dowNames[new Date(y, m - 1, d).getDay()];
+
+            document.getElementById('modalDateTitle').textContent = `${y}年${m}月${d}日 (${dow})`;
+            resetEntryForm();
+            renderDayModalContents();
+            openModal('dayDetailModal');
+        }
+
+        function renderDayModalContents() {
+            const dateStr = state.selectedDate;
+            const dayRecords = state.records.filter(r => r.date === dateStr);
+
+            // 日別リアルタイムサマリー
+            const invest = dayRecords.reduce((s, r) => s + Number(r.invest || 0), 0);
+            const ret = dayRecords.reduce((s, r) => s + Number(r.returnAmount || 0), 0);
+            const profit = ret - invest;
+            const roi = invest > 0 ? (ret / invest) * 100 : 0;
+
+            document.getElementById('dayModalInvest').textContent = `¥${invest.toLocaleString()}`;
+            document.getElementById('dayModalReturn').textContent = `¥${ret.toLocaleString()}`;
+            
+            const profitEl = document.getElementById('dayModalProfit');
+            profitEl.textContent = formatSignedCurrency(profit);
+            profitEl.className = `text-xs font-extrabold tabular-nums mt-0.5 ${
+                profit > 0 ? 'text-emerald-400' : (profit < 0 ? 'text-rose-400' : 'text-white')
+            }`;
+
+            document.getElementById('dayModalRoi').textContent = `${roi.toFixed(0)}%`;
+            document.getElementById('dayEntryCount').textContent = `${dayRecords.length}件`;
+
+            // 登録済みリスト描画
+            const listEl = document.getElementById('dayEntriesList');
+            if (dayRecords.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-6 bg-slate-950/40 rounded-2xl border border-dashed border-slate-800 text-xs text-slate-500">
+                        この日の収支データはまだありません。<br>上のフォームから登録してください。
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = dayRecords.map(rec => {
+                const p = Number(rec.returnAmount) - Number(rec.invest);
+                const rRate = rec.invest > 0 ? Math.round((rec.returnAmount / rec.invest) * 100) : 0;
+                const badgeClass = p > 0
+                    ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                    : (p < 0 ? 'bg-rose-500/10 text-rose-300 border-rose-500/30' : 'bg-slate-800 text-slate-300 border-slate-700');
+
+                return `
+                    <div class="bg-slate-950/90 p-3 rounded-2xl border border-slate-800 flex items-center justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-xs font-bold text-white truncate">${escapeHtml(rec.raceName || 'レース記録')}</span>
+                                <span class="text-[10px] px-1.5 py-0.5 rounded border tabular-nums font-bold ${badgeClass}">
+                                    ${formatSignedCurrency(p)}
+                                </span>
+                            </div>
+                            <div class="text-[11px] text-slate-400 tabular-nums mt-1">
+                                投資 ¥${Number(rec.invest).toLocaleString()} → 払戻 ¥${Number(rec.returnAmount).toLocaleString()} (回収率 ${rRate}%)
+                            </div>
+                            ${rec.memo ? `<div class="text-[10px] text-slate-500 mt-0.5 truncate">📝 ${escapeHtml(rec.memo)}</div>` : ''}
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="editEntry('${rec.id}')" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300" title="編集">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="deleteEntry('${rec.id}')" class="p-2 rounded-xl bg-rose-950/60 hover:bg-rose-900 text-rose-400" title="削除">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // 競馬場プリセット選択
+        function selectVenuePreset(venue) {
+            const input = document.getElementById('inputRaceName');
+            const current = input.value.trim();
+            if (!current) {
+                input.value = `${venue} `;
+            } else {
+                input.value = `${venue} ${current}`;
+            }
+            input.focus();
+        }
+
+        // クイック金額加算
+        function addAmount(inputId, amount) {
+            const el = document.getElementById(inputId);
+            const cur = parseInt(el.value || '0', 10);
+            el.value = Math.max(0, cur + amount);
+            updateLiveFormPreview();
+        }
+
+        function setZeroReturn() {
+            document.getElementById('inputReturn').value = 0;
+            updateLiveFormPreview();
+        }
+
+        // フォーム入力中のリアルタイム単体収支プレビュー
+        function updateLiveFormPreview() {
+            const inv = parseInt(document.getElementById('inputInvest').value || '0', 10);
+            const ret = parseInt(document.getElementById('inputReturn').value || '0', 10);
+            const prof = ret - inv;
+            const roi = inv > 0 ? ((ret / inv) * 100).toFixed(0) : 0;
+
+            const textEl = document.getElementById('livePreviewText');
+            textEl.textContent = `${formatSignedCurrency(prof)} (回収率 ${roi}%)`;
+            textEl.className = `font-bold tabular-nums ${
+                prof > 0 ? 'text-emerald-400' : (prof < 0 ? 'text-rose-400' : 'text-slate-300')
+            }`;
+        }
+
+        // フォーム送信（新規登録 or 更新）
+        function handleSaveEntry(e) {
+            e.preventDefault();
+            const editId = document.getElementById('editingEntryId').value;
+            const raceName = document.getElementById('inputRaceName').value.trim() || 'レース';
+            const invest = Math.max(0, parseInt(document.getElementById('inputInvest').value || '0', 10));
+            const returnAmount = Math.max(0, parseInt(document.getElementById('inputReturn').value || '0', 10));
+            const memo = document.getElementById('inputMemo').value.trim();
+
+            if (editId) {
+                const idx = state.records.findIndex(r => r.id === editId);
+                if (idx !== -1) {
+                    state.records[idx] = {
+                        ...state.records[idx],
+                        raceName,
+                        invest,
+                        returnAmount,
+                        memo
+                    };
+                    showToast('レース記録を更新しました');
+                }
+            } else {
+                state.records.push({
+                    id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    date: state.selectedDate,
+                    raceName,
+                    invest,
+                    returnAmount,
+                    memo
+                });
+                showToast('レース記録を追加しました');
+            }
+
+            saveRecordsToStorage();
+            resetEntryForm();
+            renderDayModalContents();
+            renderAll();
+        }
+
+        function editEntry(id) {
+            const rec = state.records.find(r => r.id === id);
+            if (!rec) return;
+
+            document.getElementById('editingEntryId').value = rec.id;
+            document.getElementById('inputRaceName').value = rec.raceName;
+            document.getElementById('inputInvest').value = rec.invest;
+            document.getElementById('inputReturn').value = rec.returnAmount;
+            document.getElementById('inputMemo').value = rec.memo || '';
+
+            document.getElementById('formModeLabel').innerHTML = `<i data-lucide="edit-3" class="w-3.5 h-3.5"></i> レース記録を編集中`;
+            document.getElementById('submitEntryBtn').textContent = '変更を保存する';
+            document.getElementById('cancelEditBtn').classList.remove('hidden');
+            updateLiveFormPreview();
+            lucide.createIcons();
+        }
+
+        function deleteEntry(id) {
+            state.records = state.records.filter(r => r.id !== id);
+            saveRecordsToStorage();
+            if (document.getElementById('editingEntryId').value === id) {
+                resetEntryForm();
+            }
+            renderDayModalContents();
+            renderAll();
+            showToast('記録を削除しました');
+        }
+
+        function resetEntryForm() {
+            document.getElementById('editingEntryId').value = '';
+            document.getElementById('inputRaceName').value = '';
+            document.getElementById('inputInvest').value = '';
+            document.getElementById('inputReturn').value = '';
+            document.getElementById('inputMemo').value = '';
+            document.getElementById('formModeLabel').innerHTML = `<i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> 新規レース登録`;
+            document.getElementById('submitEntryBtn').textContent = 'この内容で登録する';
+            document.getElementById('cancelEditBtn').classList.add('hidden');
+            updateLiveFormPreview();
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 4. 一覧・分析タブ関連
+        // ==========================================
+        function switchMainView(view) {
+            state.mainView = view;
+            const calSec = document.getElementById('calendarViewSection');
+            const listSec = document.getElementById('listViewSection');
+            const btnCal = document.getElementById('viewBtnCalendar');
+            const btnList = document.getElementById('viewBtnList');
+
+            if (view === 'calendar') {
+                calSec.classList.remove('hidden');
+                listSec.classList.add('hidden');
+                btnCal.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-turf-700 text-white transition';
+                btnList.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition';
+            } else {
+                calSec.classList.add('hidden');
+                listSec.classList.remove('hidden');
+                btnList.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-turf-700 text-white transition';
+                btnCal.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition';
+                renderListView();
+            }
+        }
+
+        function renderListView() {
+            drawProfitChart();
+            renderVenueStats();
+            renderMonthlyHistory();
+        }
+
+        // Canvasによる日別収支バーチャート描画
+        function drawProfitChart() {
+            const canvas = document.getElementById('profitChartCanvas');
+            if (!canvas) return;
+            const parent = canvas.parentElement;
+            const dpr = window.devicePixelRatio || 1;
+            const rect = parent.getBoundingClientRect();
+            const width = rect.width - 16;
+            const height = rect.height - 16;
+
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            canvas.style.width = `${width}px`;
+            canvas.style.height = `${height}px`;
+
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+            ctx.clearRect(0, 0, width, height);
+
+            const year = state.currentYear;
+            const month = state.currentMonth;
+            const daysInMonth = new Date(year, month, 0).getDate();
+
+            // 日別収支配列
+            const dailyProfits = [];
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dateStr = formatDateStr(year, month, d);
+                const recs = state.records.filter(r => r.date === dateStr);
+                const prof = recs.reduce((s, r) => s + (Number(r.returnAmount) - Number(r.invest)), 0);
+                dailyProfits.push({ day: d, profit: prof, hasData: recs.length > 0 });
+            }
+
+            const maxAbs = Math.max(1000, ...dailyProfits.map(d => Math.abs(d.profit)));
+            const zeroY = height / 2;
+
+            // ゼロライン描画
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, zeroY);
+            ctx.lineTo(width, zeroY);
+            ctx.stroke();
+
+            const barSlot = width / daysInMonth;
+            const barWidth = Math.max(2, barSlot * 0.65);
+
+            dailyProfits.forEach((item, idx) => {
+                const x = idx * barSlot + (barSlot - barWidth) / 2;
+                if (item.hasData && item.profit !== 0) {
+                    const barHeight = (Math.abs(item.profit) / maxAbs) * (zeroY - 12);
+                    if (item.profit > 0) {
+                        ctx.fillStyle = '#10b981'; // エメラルド
+                        ctx.fillRect(x, zeroY - barHeight, barWidth, barHeight);
+                    } else {
+                        ctx.fillStyle = '#f43f5e'; // ローズ
+                        ctx.fillRect(x, zeroY, barWidth, barHeight);
+                    }
+                }
+                // 5日おきに日付ラベル
+                if (item.day === 1 || item.day % 5 === 0) {
+                    ctx.fillStyle = '#64748b';
+                    ctx.font = '9px Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(String(item.day), x + barWidth / 2, height - 2);
+                }
+            });
+        }
+
+        // 競馬場別ミニ集計
+        function renderVenueStats() {
+            const monthPrefix = `${state.currentYear}-${String(state.currentMonth).padStart(2, '0')}-`;
+            const recs = state.records.filter(r => r.date.startsWith(monthPrefix));
+            const container = document.getElementById('venueStatsList');
+
+            if (recs.length === 0) {
+                container.innerHTML = `<div class="text-xs text-slate-500 py-2">当月のデータがありません</div>`;
+                return;
+            }
+
+            const knownVenues = ['東京','中山','京都','阪神','中京','小倉','新潟','福島','札幌','函館','大井','川崎','船橋','浦和','帯広','園田','門別','盛岡','水沢','金沢','笠松','名古屋','高知','佐賀'];
+            const map = {};
+
+            recs.forEach(r => {
+                let venue = 'その他';
+                for (const v of knownVenues) {
+                    if (r.raceName && r.raceName.includes(v)) {
+                        venue = v;
+                        break;
+                    }
+                }
+                if (!map[venue]) map[venue] = { invest: 0, ret: 0, count: 0 };
+                map[venue].invest += Number(r.invest || 0);
+                map[venue].ret += Number(r.returnAmount || 0);
+                map[venue].count += 1;
+            });
+
+            const sorted = Object.entries(map).sort((a, b) => (b[1].ret - b[1].invest) - (a[1].ret - a[1].invest));
+
+            container.innerHTML = sorted.map(([venue, stat]) => {
+                const prof = stat.ret - stat.invest;
+                const roi = stat.invest > 0 ? Math.round((stat.ret / stat.invest) * 100) : 0;
+                const color = prof > 0 ? 'text-emerald-400' : (prof < 0 ? 'text-rose-400' : 'text-slate-300');
+                return `
+                    <div class="flex items-center justify-between bg-slate-950/60 px-3 py-2 rounded-xl border border-slate-800/70 text-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-white">${venue}</span>
+                            <span class="text-[10px] text-slate-400">${stat.count}戦</span>
+                        </div>
+                        <div class="flex items-center gap-3 tabular-nums">
+                            <span class="text-[11px] text-slate-400">回収率 ${roi}%</span>
+                            <span class="font-bold ${color}">${formatSignedCurrency(prof)}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 当月の収支履歴リスト
+        function renderMonthlyHistory() {
+            const monthPrefix = `${state.currentYear}-${String(state.currentMonth).padStart(2, '0')}-`;
+            const recs = state.records
+                .filter(r => r.date.startsWith(monthPrefix))
+                .sort((a, b) => b.date.localeCompare(a.date));
+
+            const container = document.getElementById('monthlyHistoryList');
+            if (recs.length === 0) {
+                container.innerHTML = `<div class="text-xs text-slate-500 text-center py-4">当月の履歴はありません</div>`;
+                return;
+            }
+
+            container.innerHTML = recs.map(r => {
+                const prof = Number(r.returnAmount) - Number(r.invest);
+                const color = prof > 0 ? 'text-emerald-400' : (prof < 0 ? 'text-rose-400' : 'text-slate-300');
+                const [, m, d] = r.date.split('-');
+                return `
+                    <button type="button" onclick="openDayModal('${r.date}')" class="w-full text-left bg-slate-950/70 hover:bg-slate-800/70 p-2.5 rounded-xl border border-slate-800 flex items-center justify-between gap-2 transition">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] font-bold text-gold-400 bg-gold-500/10 px-1.5 py-0.5 rounded tabular-nums">${Number(m)}/${Number(d)}</span>
+                                <span class="text-xs font-bold text-white truncate">${escapeHtml(r.raceName)}</span>
+                            </div>
+                            <div class="text-[10px] text-slate-400 tabular-nums mt-1">
+                                投資 ¥${Number(r.invest).toLocaleString()} / 払戻 ¥${Number(r.returnAmount).toLocaleString()}
+                            </div>
+                        </div>
+                        <div class="text-xs font-extrabold tabular-nums shrink-0 ${color}">
+                            ${formatSignedCurrency(prof)}
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 5. データバックアップ / 復元 / サンプル
+        // ==========================================
+        function exportJsonBackup() {
+            const dataStr = JSON.stringify(state.records, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const today = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `turf_ledger_backup_${today}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('バックアップJSONを保存しました');
+        }
+
+        function importJsonBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (!Array.isArray(imported)) throw new Error('Invalid format');
+                    // 簡易バリデーション
+                    const valid = imported.filter(item => item && typeof item.date === 'string' && typeof item.invest === 'number');
+                    state.records = valid;
+                    saveRecordsToStorage();
+                    renderAll();
+                    closeModal('settingsModal');
+                    showToast(`${valid.length}件のデータを復元しました`);
+                } catch (err) {
+                    showToast('ファイルの読み込みに失敗しました');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function loadSampleData() {
+            const y = state.currentYear;
+            const m = String(state.currentMonth).padStart(2, '0');
+            const samples = [
+                { id: 'smp_1', date: `${y}-${m}-01`, raceName: '東京11R 天皇賞(秋)', invest: 5000, returnAmount: 14200, memo: '3連複 1点勝負的中！' },
+                { id: 'smp_2', date: `${y}-${m}-02`, raceName: '京都11R みやこS', invest: 3000, returnAmount: 0, memo: 'ハナ差4着…惜しい' },
+                { id: 'smp_3', date: `${y}-${m}-08`, raceName: '東京11R アルゼンチン共和国杯', invest: 4000, returnAmount: 0, memo: 'ハンデ戦は難しい' },
+                { id: 'smp_4', date: `${y}-${m}-15`, raceName: '京都11R エリザベス女王杯', invest: 6000, returnAmount: 19800, memo: '馬連＆ワイドダブル的中' },
+                { id: 'smp_5', date: `${y}-${m}-22`, raceName: '京都11R マイルCS', invest: 5000, returnAmount: 3200, memo: 'ワイドのみトリガミ' }
+            ];
+            // 重複ID除外して追加
+            const existingIds = new Set(state.records.map(r => r.id));
+            samples.forEach(s => {
+                if (!existingIds.has(s.id)) state.records.push(s);
+            });
+            saveRecordsToStorage();
+            renderAll();
+            closeModal('settingsModal');
+            showToast('サンプルデータを追加しました');
+        }
+
+        function toggleDeleteConfirm(show) {
+            document.getElementById('deleteConfirmBox').classList.toggle('hidden', show);
+            document.getElementById('deleteExecuteBox').classList.toggle('hidden', !show);
+        }
+
+        function clearAllData() {
+            state.records = [];
+            saveRecordsToStorage();
+            toggleDeleteConfirm(false);
+            renderAll();
+            closeModal('settingsModal');
+            showToast('すべてのデータを初期化しました');
+        }
+
+        // ==========================================
+        // ユーティリティ関数
+        // ==========================================
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toastNotification');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('opacity-0');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2400);
+        }
+
+        function formatDateStr(y, m, d) {
+            return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        }
+
+        function formatSignedCurrency(val) {
+            if (val > 0) return `+¥${val.toLocaleString()}`;
+            if (val < 0) return `-¥${Math.abs(val).toLocaleString()}`;
+            return `¥0`;
+        }
+
+        // カレンダーセル用のコンパクト表記（例: 12,000 -> 1.2万 / 5,000 -> 5,000）
+        function formatCompactYen(val) {
+            if (val >= 100000) return `${(val / 10000).toFixed(0)}万`;
+            if (val >= 10000 && val % 1000 === 0) return `${(val / 10000).toFixed(1).replace(/\.0$/, '')}万`;
+            return val.toLocaleString();
+        }
+
+        function formatCompactSignedYen(val) {
+            const abs = Math.abs(val);
+            const sign = val > 0 ? '+' : (val < 0 ? '-' : '');
+            if (abs >= 100000) return `${sign}${(abs / 10000).toFixed(0)}万`;
+            if (abs >= 10000 && abs % 1000 === 0) return `${sign}${(abs / 10000).toFixed(1).replace(/\.0$/, '')}万`;
+            return `${sign}${abs.toLocaleString()}`;
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
